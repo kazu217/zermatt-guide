@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zermatt Guide QR</title>
+  <style>
+    body { margin: 0; background: #fff; color: #1a1a1a; font-family: -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic", "Microsoft YaHei", sans-serif; }
+    .tools { max-width: 640px; margin: 0 auto; padding: 16px; }
+    .tools input { width: 100%; padding: 8px; font-size: 16px; }
+    .tools button { margin-top: 8px; padding: 8px 16px; font-size: 16px; }
+    .card { max-width: 480px; margin: 16px auto; padding: 28px; border: 2px solid #1a1a1a; border-radius: 12px; text-align: center; }
+    .card h1 { font-size: 26px; margin: 0 0 4px; }
+    .card p { margin: 2px 0; font-size: 18px; }
+    #qr { display: inline-block; margin: 18px 0; }
+    .small { font-size: 13px; color: #666; word-break: break-all; }
+    @media print { .tools { display: none; } .card { margin-top: 0; } }
+  </style>
+</head>
+<body>
+  <div class="tools">
+    <label>URL<br><input id="url"></label>
+    <button id="make">Update QR</button>
+    <button onclick="window.print()">Print</button>
+  </div>
+  <div class="card">
+    <h1>Zermatt Guide</h1>
+    <p>Station · Mountains · Free bus · Shops</p>
+    <p>駅・山・無料バス・お店の案内</p>
+    <p>车站 · 登山 · 免费巴士 · 商店</p>
+    <div id="qr"></div>
+    <p>English · 日本語 · 中文</p>
+    <p class="small" id="shown"></p>
+  </div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script>
+    const input = document.getElementById("url");
+    const fallback = location.href.replace(/qr\.html.*$/, "");
+    input.value = new URLSearchParams(location.search).get("url") || fallback;
+    let qr;
+    function make() {
+      document.getElementById("qr").innerHTML = "";
+      qr = new QRCode(document.getElementById("qr"), { text: input.value, width: 240, height: 240, correctLevel: QRCode.CorrectLevel.M });
+      document.getElementById("shown").textContent = input.value;
+    }
+    document.getElementById("make").onclick = make;
+    make();
+  </script>
+</body>
+</html>
