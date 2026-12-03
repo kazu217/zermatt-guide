@@ -13,11 +13,11 @@ a { color: #b71c1c; }
   padding: 10px 16px; border-bottom: 1px solid #ddd;
 }
 #homeLink { font-weight: 700; color: #1a1a1a; text-decoration: none; white-space: nowrap; }
-#langs { display: flex; gap: 6px; }
-#langs a { padding: 4px 10px; border: 1px solid #ccc; border-radius: 6px; text-decoration: none; color: #1a1a1a; font-size: 15px; }
+#langs { display: flex; gap: 4px; }
+#langs a { padding: 4px 8px; border: 1px solid #ccc; border-radius: 6px; text-decoration: none; color: #1a1a1a; font-size: 15px; }
 #langs a.on { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
 
-main { max-width: 760px; margin: 0 auto; padding: 16px 16px 32px; }
+main { max-width: 1100px; margin: 0 auto; padding: 16px 16px 32px; }
 h1 { font-size: 26px; margin: 8px 0 12px; }
 h2 { font-size: 21px; margin: 0 0 8px; }
 .ask { color: #555; margin: 0 0 16px; }
@@ -61,7 +61,8 @@ h2 { font-size: 21px; margin: 0 0 8px; }
   border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.35);
 }
 .pin.big { transform: scale(1.3); }
-.minimap { height: 260px; margin: 10px 0; border: 1px solid #ccc; border-radius: 8px; }
+.minimap { height: 240px; margin: 10px 0; border: 1px solid #ccc; border-radius: 8px; }
+.lg { font-size: 18px; margin: 18px 0 4px; }
 .bigmap { height: 60vh; min-height: 320px; border: 1px solid #ccc; border-radius: 8px; }
 .legend { list-style: none; padding: 0; }
 .legend li { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
@@ -72,20 +73,34 @@ h2 { font-size: 21px; margin: 0 0 8px; }
 .faq summary { font-weight: 700; cursor: pointer; }
 .faq p { margin: 8px 0; }
 
-footer { max-width: 760px; margin: 0 auto; padding: 0 16px 24px; font-size: 13px; color: #666; }
+footer { max-width: 1100px; margin: 0 auto; padding: 0 16px 24px; font-size: 13px; color: #666; }
+
+/* PC・タブレット：文章と地図を横に並べる */
+@media (min-width: 900px) {
+  .item.hasmap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+  .item.hasmap .minimap { position: sticky; top: 70px; height: 420px; margin: 0; }
+  .item:not(.hasmap) .txt, .ask, .tiles, .faq, .feature, h1 { max-width: 760px; }
+  .bigmap { height: 70vh; }
+}
 
 /* ロビー表示（大きな画面用） */
 body.lobby #bar, body.lobby footer, body.lobby .src { display: none; }
-body.lobby main { max-width: 1800px; font-size: 26px; padding: 28px 48px; }
-body.lobby h1, body.lobby h2 { font-size: 42px; }
-body.lobby .item { border: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
-body.lobby .compare .where, body.lobby .compare .to { font-size: 24px; }
-body.lobby .minimap { height: 82vh; margin: 0; }
+body.lobby main { max-width: 1840px; font-size: 30px; line-height: 1.5; padding: 32px 48px; }
+body.lobby h1, body.lobby h2 { font-size: 48px; max-width: none; }
+body.lobby .item { border: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: center; min-height: 88vh; }
+body.lobby .item .txt { max-width: none; }
+body.lobby .lines li, body.lobby .compare li { margin: 6px 0; }
+body.lobby .compare .where, body.lobby .compare .to { font-size: 26px; }
+body.lobby .item.long { font-size: 24px; }
+body.lobby .item.long .compare li { padding: 4px 0; }
+body.lobby .item.long .compare .where, body.lobby .item.long .compare .to { font-size: 21px; }
+body.lobby .minimap, body.lobby .item.hasmap .minimap { position: static; height: 80vh; margin: 0; }
 body.lobby .pin { width: 40px; height: 40px; font-size: 20px; }
 
 @media (min-width: 640px) {
   .tiles { grid-template-columns: repeat(3, 1fr); }
   .tiles.two { grid-template-columns: 1fr 1fr; }
-  .langpick { grid-template-columns: repeat(3, 1fr); }
+  .langpick { grid-template-columns: 1fr 1fr; max-width: 760px; margin: 0 auto; }
 }
 .photo { width: 100%; border-radius: 8px; margin: 8px 0; }
+body.lobby .item.long .intro, body.lobby .item.long .lines { display: none; }

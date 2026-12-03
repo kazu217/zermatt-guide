@@ -8,7 +8,6 @@
 //   #/ja/staff         スタッフ向けの使い方
 //   #/lobby            ロビー画面用の自動切り替え表示
 (function () {
-  const LANGS = ["en", "ja", "zh"];
   const app = document.getElementById("app");
   const langsNav = document.getElementById("langs");
   const foot = document.getElementById("foot");
@@ -24,15 +23,17 @@
   // ---------- 部品 ----------
   function itemHTML(it, L, withMore) {
     const t = UI[L];
-    let h = `<section class="item" id="item-${it.id}"><div class="txt"><h2>${esc(it.title[L])}</h2>`;
-    if (it.type === "compare") {
+    const hasMap = it.places && it.places.length > 0;
+    let h = `<section class="item${hasMap ? " hasmap" : ""}${it.rows && it.rows.length > 4 ? " long" : ""}" id="item-${it.id}"><div class="txt"><h2>${esc(it.title[L])}</h2>`;
+    if (it.type === "list") {
       h += `<p class="intro">${esc(it.intro[L])}</p><ol class="compare">`;
       it.rows.forEach((r) => {
         const p = PLACES[r.place];
+        const name = r.name ? r.name[L] : p.name[L];
         h += `<li><span class="pin" style="background:${p.color}">${p.label}</span>
-          <div><strong>${esc(p.name[L])}</strong>
+          <div><strong>${esc(name)}</strong>
           <div class="where">📍 ${esc(r.where[L])}</div>
-          <div class="to">➜ ${esc(r.to[L])}</div></div></li>`;
+          <div class="to">${it.whatIcon || "➜"} ${esc(r.what[L])}</div></div></li>`;
       });
       h += `</ol>`;
     }
@@ -40,12 +41,12 @@
       h += `<ul class="lines">` + it.lines[L].map((x) => `<li>${esc(x)}</li>`).join("") + `</ul>`;
     }
     if (it.photo) h += `<img class="photo" src="${esc(it.photo)}" alt="">`;
-    h += `</div>`;
-    if (it.places && it.places.length) {
-      h += `<div class="minimap" data-places="${it.places.join(",")}"></div>`;
-    }
     if (it.sources && it.sources.length) {
       h += `<p class="src">${esc(t.sources)}: ` + it.sources.map((s) => `<a href="${SRC[s].url}" target="_blank" rel="noopener">${esc(SRC[s].label)}</a>`).join(" / ") + `</p>`;
+    }
+    h += `</div>`;
+    if (hasMap) {
+      h += `<div class="minimap" data-places="${it.places.join(",")}"></div>`;
     }
     return h + `</section>`;
   }
@@ -62,7 +63,7 @@
     }).addTo(m);
     ids.forEach((id) => {
       const p = PLACES[id];
-      L.marker([p.lat, p.lng], { icon: pinIcon(p, id === focus) }).addTo(m).bindTooltip(p.name[L_], { permanent: ids.length <= 4 && !(id === "station" && ids.includes("ggb")), direction: "right", offset: [12, 0] });
+      L.marker([p.lat, p.lng], { icon: pinIcon(p, id === focus) }).addTo(m).bindTooltip(p.name[L_], { permanent: ids.length <= 4 && ids.every((x) => ["transport", "shops"].includes(PLACES[x].group)) && !(id === "station" && ids.includes("ggb")), direction: "right", offset: [12, 0] });
     });
     if (pts.length === 1) m.setView([pts[0].lat, pts[0].lng], 17);
     else m.fitBounds(pts.map((p) => [p.lat, p.lng]), { padding: [40, 40] });
@@ -77,8 +78,8 @@
   function setChrome(L_) {
     document.documentElement.lang = L_ === "zh" ? "zh-Hans" : L_ || "en";
     langsNav.innerHTML = L_ ? LANGS.map((l) => {
-      const target = location.hash.replace(/^#\/(en|ja|zh)/, "#/" + l);
-      return `<a href="${target}" class="${l === L_ ? "on" : ""}">${UI[l].langName}</a>`;
+      const target = location.hash.replace(/^#\/(en|de|ja|zh)/, "#/" + l);
+      return `<a href="${target}" class="${l === L_ ? "on" : ""}" title="${UI[l].langName}">${UI[l].short}</a>`;
     }).join("") : "";
     foot.innerHTML = L_ ? `<p>${esc(UI[L_].checked)}</p><p><a href="#/${L_}/staff">${esc(UI[L_].staff)}</a></p>` : "";
   }
@@ -86,8 +87,8 @@
   // ---------- 各画面 ----------
   function viewLang() {
     setChrome(null);
-    app.innerHTML = `<div class="hero"><h1>Zermatt</h1><p>Welcome / ようこそ / 欢迎</p></div>
-      <p class="ask">Choose your language · 言語を選んでください · 请选择语言</p>
+    app.innerHTML = `<div class="hero"><h1>Zermatt</h1><p>Welcome · Willkommen · ようこそ · 欢迎</p></div>
+      <p class="ask">Choose your language · Sprache wählen · 言語を選んでください · 请选择语言</p>
       <div class="langpick">${LANGS.map((l) => `<a href="#/${l}">${UI[l].langName}</a>`).join("")}</div>`;
   }
 
@@ -130,7 +131,12 @@
     const ids = Object.keys(PLACES);
     app.innerHTML = `<a class="back" href="#/${L_}">← ${esc(t.back)}</a><h1>🗺 ${esc(t.map)}</h1>
       <div class="bigmap"></div>
-      <ul class="legend">${ids.map((id) => `<li><span class="pin" style="background:${PLACES[id].color}">${PLACES[id].label}</span>${esc(PLACES[id].name[L_])}</li>`).join("")}</ul>`;
+      ${CATEGORIES.map((c) => {
+        const grp = { transport: "transport", mountain: "sights", food: "food", shops: "shops" }[c.id];
+        const g = ids.filter((id) => PLACES[id].group === grp);
+        return `<h2 class="lg">${c.icon} ${esc(c.name[L_])}</h2><ul class="legend">` +
+          g.map((id) => `<li><span class="pin" style="background:${PLACES[id].color}">${PLACES[id].label}</span>${esc(PLACES[id].name[L_])}</li>`).join("") + `</ul>`;
+      }).join("")}`;
     const m = drawMap(app.querySelector(".bigmap"), ids, L_, focus);
     if (focus && PLACES[focus]) m.setView([PLACES[focus].lat, PLACES[focus].lng], 17);
   }
@@ -162,7 +168,7 @@
   function viewLobby() {
     document.body.classList.add("lobby");
     setChrome(null);
-    const slides = ["threeways", "ebus", "supermarket", "faq"];
+    const slides = ["threeways", "ebus", "village", "restaurants", "supermarket", "faq"];
     let n = 0;
     const show = () => {
       maps.forEach((m) => m.remove()); maps = [];
