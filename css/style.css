@@ -120,13 +120,31 @@ footer { max-width: 860px; margin: 0 auto; padding: 0 16px 24px; font-size: 13px
 
 /* ロビー表示（大きな画面用） */
 body.lobby #bar, body.lobby footer { display: none; }
-body.lobby main { max-width: 1840px; font-size: 28px; line-height: 1.45; padding: 32px 48px; }
-body.lobby h1 { font-size: 48px; }
-body.lobby .lob { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: center; min-height: 88vh; }
-body.lobby .lob > .txt:only-child { grid-column: 1 / -1; }
-body.lobby .catmap { height: 82vh; max-height: none; margin: 0; }
+/* 画面の幅と高さに合わせて配置し、スクロールせずに1画面に収める。
+   文字の大きさは app.js（fitLobbyText）が、説明文の枠に収まる最大の大きさに自動調整する */
+body.lobby { overflow: hidden; overflow-wrap: break-word; word-break: normal; }
+body.lobby main {
+  max-width: none; margin: 0; line-height: 1.35;
+  height: 100vh; height: 100dvh; padding: clamp(8px, 2.5vmin, 40px);
+}
+/* 横長の画面（大型モニター・PC・スマホ横向き）：左に説明文、右に地図 */
+body.lobby .lob { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); grid-template-rows: minmax(0, 1fr); gap: clamp(8px, 2.5vmin, 48px); height: 100%; }
+body.lobby .lob.nomap { grid-template-columns: minmax(0, 1fr); max-width: 1400px; margin: 0 auto; }
+/* 縦長の画面（スマホ縦向き）：上に説明文、下に地図 */
+@media (orientation: portrait) {
+  body.lobby .lob { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, auto) minmax(45%, 1fr); }
+  body.lobby .lob.nomap { grid-template-rows: minmax(0, 1fr); }
+}
+body.lobby .txt { min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: center; }
+body.lobby h1 { font-size: 1.6em; line-height: 1.2; margin: 0 0 0.4em; }
+body.lobby .notebox { margin: 0 0 0.5em; padding: 0.4em 0.6em; }
+body.lobby .lines { margin: 0 0 0.6em; }
+body.lobby .lines li { margin: 0.25em 0; }
+body.lobby .note { margin: 0; }
+body.lobby .catmap { height: 100%; min-height: 0; max-height: none; margin: 0; }
 body.lobby .lrows { list-style: none; padding: 0; margin: 0; }
-body.lobby .lrows li { display: flex; gap: 16px; align-items: flex-start; padding: 6px 0; border-bottom: 1px dashed #ddd; }
-body.lobby .lrows .sum { font-size: 22px; }
-body.lobby .pin { width: 40px; height: 40px; font-size: 20px; }
-body.lobby .leaflet-tooltip.lbl { font-size: 16px; max-width: 220px; }
+body.lobby .lrows li { display: flex; gap: 0.6em; align-items: flex-start; padding: 0.25em 0; border-bottom: 1px dashed #ddd; }
+body.lobby .lrows .sum { font-size: 0.8em; }
+body.lobby .lrows .pin { width: 1.7em; height: 1.7em; font-size: 0.9em; }
+body.lobby .txt.compact .lrows .sum { display: none; }
+body.lobby .leaflet-tooltip.lbl { font-size: clamp(11px, 1.6vmin, 18px); max-width: 220px; }

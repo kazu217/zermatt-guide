@@ -230,19 +230,41 @@
       </div>`;
   }
 
-  // ロビー表示：カテゴリーの地図と一覧を、言語を切り替えながら自動で表示する
+  // ロビー表示：英語のみ。カテゴリーの地図と一覧を順番に自動で表示する
+  // 画面の幅・高さに合わせて文字の大きさを自動調整し、スクロールせずに収まるようにする
+  let lobbyResize = null;
+  function fitLobbyText(box) {
+    if (!box) return;
+    box.classList.remove("compact");
+    const W = window.innerWidth, H = window.innerHeight;
+    let hi = Math.max(12, Math.min(H * 0.03, W * 0.02, 34)), lo = 9;
+    const fits = () => box.scrollHeight <= box.clientHeight + 1 && box.scrollWidth <= box.clientWidth + 1;
+    box.style.fontSize = hi + "px";
+    if (!fits()) {
+      // 収まる最大の文字サイズを探す
+      for (let i = 0; i < 12; i++) {
+        const mid = (lo + hi) / 2;
+        box.style.fontSize = mid + "px";
+        if (fits()) lo = mid; else hi = mid;
+      }
+      box.style.fontSize = lo + "px";
+      // それでも収まらないときは、各項目の1行説明を省いて名前と番号だけにする
+      if (!fits()) box.classList.add("compact");
+    }
+  }
   function viewLobby() {
+    const L_ = "en";
     document.body.classList.add("lobby");
     setChrome(null);
+    document.documentElement.lang = "en";
     const slides = ["mountain", "transport", "food", "shops", "faq"];
     let n = 0;
-    const show = () => {
+    const render = (s) => {
       maps.forEach((m) => m.remove()); maps = [];
-      const L_ = LANGS[Math.floor(n / slides.length) % LANGS.length];
-      const s = slides[n % slides.length];
       if (s === "faq") {
-        app.innerHTML = `<div class="lob"><div class="txt"><h1>❓ ${esc(UI[L_].faqTitle)}</h1><ul class="lines">${FAQ.map((f) => `<li>${esc(f.q[L_])}</li>`).join("")}</ul>
+        app.innerHTML = `<div class="lob nomap"><div class="txt"><h1>❓ ${esc(UI[L_].faqTitle)}</h1><ul class="lines">${FAQ.map((f) => `<li>${esc(f.q[L_])}</li>`).join("")}</ul>
           <p class="note">${esc(UI[L_].askDesk)}</p></div></div>`;
+        fitLobbyText(app.querySelector(".txt"));
       } else {
         const c = catById(s);
         const items = c.sections.flatMap((x) => x.items).filter((it) => it.place && c.map.places.includes(it.place) && !PLACES[it.place].far);
@@ -251,19 +273,32 @@
         app.innerHTML = `<div class="lob"><div class="txt"><h1>${c.icon} ${esc(c.name[L_])}</h1><p class="notebox">${esc(c.note[L_])}</p>
           <ul class="lrows">${rows.map((it) => `<li>${pinHTML(PLACES[it.place])}<div><strong>${esc(it.name[L_])}</strong><div class="sum">${esc(it.summary[L_])}</div></div></li>`).join("")}</ul></div>
           <div class="catmap"></div></div>`;
+        fitLobbyText(app.querySelector(".txt"));
         const labels = s === "mountain" ? ["ggb", "sunnegga", "mgp"] : [];
-        drawMap(app.querySelector(".catmap"), c.map.places, c.map.fit, L_, labels);
+        // 村から離れた場所（ゴルナー渓谷）は一覧に無いので地図にも出さない。
+        // 地図の大きさに合わせて細かい段階で拡大し、印の重なりを減らす
+        const mm = drawMap(app.querySelector(".catmap"), c.map.places.filter((id) => !PLACES[id].far), c.map.fit, L_, labels);
+        mm.map.options.zoomSnap = 0.25;
+        const ids = (c.map.fit && c.map.fit.length ? c.map.fit : c.map.places).filter((id) => !PLACES[id].far);
+        // 乗り場の名前（左右に表示）が地図の外にはみ出さないよう、左右の余白を広めに取る
+        const side = labels.length ? Math.min(130, mm.map.getSize().x * 0.3) : 30;
+        mm.map.fitBounds(ids.map((id) => [PLACES[id].lat, PLACES[id].lng]), { paddingTopLeft: [side, 30], paddingBottomRight: [side, 30], maxZoom: 17 });
       }
-      n++;
     };
+    const show = () => { render(slides[n % slides.length]); n++; };
     show();
     lobbyTimer = setInterval(show, 15000);
+    // 画面の向きや大きさが変わったら、表示中の画面を作り直す
+    let t = null;
+    lobbyResize = () => { clearTimeout(t); t = setTimeout(() => render(slides[(n - 1) % slides.length]), 250); };
+    window.addEventListener("resize", lobbyResize);
   }
 
   // ---------- ルーティング ----------
   function route() {
     maps.forEach((m) => m.remove()); maps = [];
     if (lobbyTimer) { clearInterval(lobbyTimer); lobbyTimer = null; }
+    if (lobbyResize) { window.removeEventListener("resize", lobbyResize); lobbyResize = null; }
     document.body.classList.remove("lobby");
     const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
     if (parts[0] === "lobby") return viewLobby();
